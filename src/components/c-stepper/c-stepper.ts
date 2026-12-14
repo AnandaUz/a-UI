@@ -37,6 +37,7 @@ export class CStepper extends HTMLElement {
   private repeatTimeoutId: number | null = null;
   private repeatIntervalId: number | null = null;
   private suppressLabelClick = false;
+  private activeScrubCleanup: (() => void) | null = null;
 
   constructor() {
     super();
@@ -127,6 +128,7 @@ export class CStepper extends HTMLElement {
 
   disconnectedCallback(): void {
     this.stopRepeat();
+    this.activeScrubCleanup?.();
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -312,20 +314,41 @@ export class CStepper extends HTMLElement {
       pointerId = null;
       isDragging = false;
       this.removeAttribute("data-dragging");
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      if (this.activeScrubCleanup === cleanup) {
+        this.activeScrubCleanup = null;
+      }
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onUp, true);
+      window.removeEventListener("blur", onBlur);
+      target.removeEventListener("lostpointercapture", onLostCapture);
+    };
+
+    const finishScrub = (): void => {
+      const wasDragging = isDragging;
+      cleanup();
+      if (wasDragging && target === this.inputEl) {
+        this.inputEl?.blur();
+      }
     };
 
     const onMove = (e: PointerEvent): void => {
       if (pointerId !== e.pointerId || this._disabled) return;
+      if (e.pointerType === "mouse" && (e.buttons & 1) === 0) {
+        finishScrub();
+        return;
+      }
       const dx = e.clientX - startX;
 
       if (!isDragging) {
         if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
         isDragging = true;
         this.setAttribute("data-dragging", "");
-        target.setPointerCapture(pointerId);
+        try {
+          target.setPointerCapture(pointerId);
+        } catch {
+          // Игнорируем, если указатель уже не активен
+        }
         if (target === this.labelEl) {
           this.suppressLabelClick = true;
         }
@@ -339,22 +362,34 @@ export class CStepper extends HTMLElement {
 
     const onUp = (e: PointerEvent): void => {
       if (pointerId !== e.pointerId) return;
-      const wasDragging = isDragging;
-      cleanup();
-      if (wasDragging && target === this.inputEl) {
-        this.inputEl?.blur();
-      }
+      finishScrub();
+    };
+
+    const onLostCapture = (e: PointerEvent): void => {
+      if (pointerId !== e.pointerId) return;
+      finishScrub();
+    };
+
+    const onBlur = (): void => {
+      if (pointerId === null) return;
+      finishScrub();
     };
 
     target.addEventListener("pointerdown", (e: PointerEvent) => {
       if (this._disabled || e.button !== 0 || e.altKey) return;
+      if (pointerId !== null) {
+        cleanup();
+      }
       pointerId = e.pointerId;
       startX = e.clientX;
       startValue = this._value;
       isDragging = false;
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
+      this.activeScrubCleanup = cleanup;
+      window.addEventListener("pointermove", onMove, true);
+      window.addEventListener("pointerup", onUp, true);
+      window.addEventListener("pointercancel", onUp, true);
+      window.addEventListener("blur", onBlur);
+      target.addEventListener("lostpointercapture", onLostCapture);
     });
   }
 
