@@ -1,0 +1,220 @@
+:host {
+  display: inline-block;
+  width: var(--number-field-width, 180px);
+  box-sizing: border-box;
+  font-family: var(--number-field-font, 'Inter', system-ui, -apple-system, sans-serif);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+:host([hidden]) {
+  display: none !important;
+}
+
+:host([disabled]) {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+:host([data-dragging]),
+:host([data-dragging]) * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+
+.field-wrapper {
+  width: 100%;
+  user-select: none;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--number-field-height, 24px);
+  border-radius: var(--number-field-radius, 5px);
+  border: 1px solid var(--number-field-border, #3d3d3d);
+  background-color: var(--number-field-bg, #b4b4b4);
+  color: var(--number-field-color, #1a1a1a);
+  overflow: hidden;
+  cursor: ew-resize;
+  outline: none;
+  transition:
+    background-color 0.08s ease,
+    border-color 0.08s ease,
+    color 0.08s ease;
+
+  &:hover:not([data-editing]) {
+    background-color: var(--number-field-bg-hover, #ffffff);
+
+    .field-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .field-fill {
+      background-color: var(--number-field-fill-hover, #d8d8d8);
+    }
+  }
+
+  &:focus-visible {
+    border-color: var(--number-field-focus-border, #4772b3);
+    box-shadow: 0 0 0 1px var(--number-field-focus-border, #4772b3);
+  }
+}
+
+.field-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--_progress, 0%);
+  background-color: var(--number-field-fill, #969696);
+  pointer-events: none;
+  opacity: 0;
+  transition: background-color 0.08s ease;
+
+  .field[data-has-range] & {
+    opacity: 1;
+  }
+}
+
+.field-btn {
+  all: unset;
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--number-field-btn-width, 18px);
+  height: 100%;
+  color: inherit;
+  background-color: var(--number-field-btn-bg-hover, #e6e6e6);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.08s ease,
+    background-color 0.08s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--number-field-btn-bg-hover-strong, #d4d4d4);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--number-field-btn-bg-pressed, #c2c2c2);
+  }
+
+  &:disabled {
+    opacity: 0.25 !important;
+    cursor: not-allowed;
+  }
+}
+
+.chevron {
+  display: block;
+  pointer-events: none;
+}
+
+.field-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px;
+}
+
+.field-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--number-field-font-size, 12px);
+  font-weight: 400;
+  line-height: 1;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.field-value {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: var(--number-field-font-size, 12px);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.field-input {
+  all: unset;
+  position: relative;
+  z-index: 3;
+  display: none;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  font-size: var(--number-field-font-size, 12px);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--number-field-color, #1a1a1a);
+  background-color: var(--number-field-bg-hover, #ffffff);
+  cursor: text;
+
+  &::selection {
+    background: rgba(71, 114, 179, 0.28);
+  }
+}
+
+/* Active / Dragging state (Blender pressed blue) */
+:host([data-dragging]) .field,
+.field[data-active] {
+  background-color: var(--number-field-bg-active, #5680c2) !important;
+  color: var(--number-field-color-active, #ffffff) !important;
+  border-color: var(--number-field-border-active, #2d4368) !important;
+
+  .field-fill {
+    background-color: var(--number-field-fill-active, #6c95d6) !important;
+  }
+
+  .field-btn {
+    opacity: 1;
+    pointer-events: auto;
+    background-color: var(--number-field-btn-bg-active, #466ca8);
+
+    &:hover:not(:disabled) {
+      background-color: var(--number-field-btn-bg-active-hover, #3d5f96);
+    }
+  }
+}
+
+/* Editing state */
+.field[data-editing] {
+  background-color: var(--number-field-bg-hover, #ffffff);
+  border-color: var(--number-field-focus-border, #4772b3);
+  cursor: text;
+
+  .field-fill,
+  .field-btn,
+  .field-center {
+    display: none;
+  }
+
+  .field-input {
+    display: block;
+  }
+}

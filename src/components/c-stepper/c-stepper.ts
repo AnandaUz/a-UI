@@ -1,5 +1,7 @@
 import htmlContent from "./c-stepper.html?raw";
 import styleContent from "./c-stepper.scss?inline";
+import { setupRepeatButton, type RepeatButtonHandle } from "../../utils/repeat-button.ts";
+import { setupScrub } from "../../utils/scrub.ts";
 
 const template = document.createElement("template");
 template.innerHTML = `<style>${styleContent}</style>${htmlContent}`;
@@ -34,10 +36,10 @@ export class CStepper extends HTMLElement {
   private incrementBtn: HTMLButtonElement | null = null;
   private labelEl: HTMLLabelElement | null = null;
 
-  private repeatTimeoutId: number | null = null;
-  private repeatIntervalId: number | null = null;
+  private repeatHandles: RepeatButtonHandle[] = [];
+  private scrubCleanups: Array<() => void> = [];
   private suppressLabelClick = false;
-  private activeScrubCleanup: (() => void) | null = null;
+  private hasCustomLabel = false;
 
   constructor() {
     super();
@@ -107,6 +109,7 @@ export class CStepper extends HTMLElement {
 
   set label(val: string) {
     this._label = val;
+    this.hasCustomLabel = true;
     this.updateLabel();
   }
 
@@ -130,7 +133,9 @@ export class CStepper extends HTMLElement {
 
   disconnectedCallback(): void {
     this.stopRepeat();
-    this.activeScrubCleanup?.();
+    for (const cleanup of this.scrubCleanups) {
+      cleanup();
+    }
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -176,6 +181,7 @@ export class CStepper extends HTMLElement {
       }
       case "label": {
         this._label = newValue ?? "";
+        this.hasCustomLabel = true;
         this.updateLabel();
         break;
       }
@@ -211,8 +217,16 @@ export class CStepper extends HTMLElement {
   private setupListeners(): void {
     if (!this.decrementBtn || !this.incrementBtn || !this.inputEl) return;
 
-    this.bindRepeat(this.decrementBtn, () => this.stepDown());
-    this.bindRepeat(this.incrementBtn, () => this.stepUp());
+    this.repeatHandles = [
+      setupRepeatButton(this.decrementBtn, {
+        isDisabled: () => this._disabled,
+        onAction: () => this.stepDown(),
+      }),
+      setupRepeatButton(this.incrementBtn, {
+        isDisabled: () => this._disabled,
+        onAction: () => this.stepUp(),
+      }),
+    ];
 
     this.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
       if (this._disabled) return;
@@ -309,142 +323,38 @@ export class CStepper extends HTMLElement {
   }
 
   private bindScrub(target: HTMLElement): void {
-    const DRAG_THRESHOLD_PX = 4;
     const PX_PER_STEP = 8;
-
-    let pointerId: number | null = null;
-    let startX = 0;
     let startValue = 0;
-    let isDragging = false;
 
-    const cleanup = (): void => {
-      if (pointerId !== null && target.hasPointerCapture(pointerId)) {
-        target.releasePointerCapture(pointerId);
-      }
-      pointerId = null;
-      isDragging = false;
-      this.removeAttribute("data-dragging");
-      if (this.activeScrubCleanup === cleanup) {
-        this.activeScrubCleanup = null;
-      }
-      window.removeEventListener("pointermove", onMove, true);
-      window.removeEventListener("pointerup", onUp, true);
-      window.removeEventListener("pointercancel", onUp, true);
-      window.removeEventListener("blur", onBlur);
-      target.removeEventListener("lostpointercapture", onLostCapture);
-    };
-
-    const finishScrub = (): void => {
-      const wasDragging = isDragging;
-      cleanup();
-      if (wasDragging && target === this.inputEl) {
-        this.inputEl?.blur();
-      }
-    };
-
-    const onMove = (e: PointerEvent): void => {
-      if (pointerId !== e.pointerId || this._disabled) return;
-      if (e.pointerType === "mouse" && (e.buttons & 1) === 0) {
-        finishScrub();
-        return;
-      }
-      const dx = e.clientX - startX;
-
-      if (!isDragging) {
-        if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
-        isDragging = true;
-        this.setAttribute("data-dragging", "");
-        try {
-          target.setPointerCapture(pointerId);
-        } catch {
-          // Игнорируем, если указатель уже не активен
-        }
+    const cleanup = setupScrub(target, {
+      host: this,
+      isDisabled: () => this._disabled,
+      onPointerDown: () => {
+        startValue = this._value;
+      },
+      onDragStart: () => {
         if (target === this.labelEl) {
           this.suppressLabelClick = true;
         }
-      }
-
-      e.preventDefault();
-      const mult = e.shiftKey ? 10 : 1;
-      const steps = Math.trunc(dx / PX_PER_STEP);
-      this.setValue(startValue + steps * this._step * mult, true);
-    };
-
-    const onUp = (e: PointerEvent): void => {
-      if (pointerId !== e.pointerId) return;
-      finishScrub();
-    };
-
-    const onLostCapture = (e: PointerEvent): void => {
-      if (pointerId !== e.pointerId) return;
-      finishScrub();
-    };
-
-    const onBlur = (): void => {
-      if (pointerId === null) return;
-      finishScrub();
-    };
-
-    target.addEventListener("pointerdown", (e: PointerEvent) => {
-      if (this._disabled || e.button !== 0 || e.altKey) return;
-      if (pointerId !== null) {
-        cleanup();
-      }
-      pointerId = e.pointerId;
-      startX = e.clientX;
-      startValue = this._value;
-      isDragging = false;
-      this.activeScrubCleanup = cleanup;
-      window.addEventListener("pointermove", onMove, true);
-      window.addEventListener("pointerup", onUp, true);
-      window.addEventListener("pointercancel", onUp, true);
-      window.addEventListener("blur", onBlur);
-      target.addEventListener("lostpointercapture", onLostCapture);
+      },
+      onDragMove: ({ totalDx, shiftKey }) => {
+        const mult = shiftKey ? 10 : 1;
+        const steps = Math.trunc(totalDx / PX_PER_STEP);
+        this.setValue(startValue + steps * this._step * mult, true);
+      },
+      onDragEnd: ({ wasDragging }) => {
+        if (wasDragging && target === this.inputEl) {
+          this.inputEl?.blur();
+        }
+      },
     });
-  }
 
-  private bindRepeat(btn: HTMLButtonElement, action: () => void): void {
-    const stop = (): void => {
-      this.stopRepeat();
-    };
-
-    const start = (e: PointerEvent): void => {
-      if (this._disabled || btn.disabled || e.button !== 0) return;
-      action();
-
-      this.stopRepeat();
-      this.repeatTimeoutId = window.setTimeout(() => {
-        this.repeatIntervalId = window.setInterval(() => {
-          if (this._disabled || btn.disabled) {
-            this.stopRepeat();
-            return;
-          }
-          action();
-        }, 60);
-      }, 400);
-      window.addEventListener("pointerup", stop, { once: true });
-    };
-
-    btn.addEventListener("click", (e: MouseEvent) => {
-      // Обрабатываем только клавиатурный клик (Enter/Space); указатель уже сработал на pointerdown
-      if (e.detail === 0 && !this._disabled && !btn.disabled) {
-        action();
-      }
-    });
-    btn.addEventListener("pointerdown", start);
-    btn.addEventListener("pointerup", stop);
-    btn.addEventListener("pointercancel", stop);
-    btn.addEventListener("pointerleave", stop);
+    this.scrubCleanups.push(cleanup);
   }
 
   private stopRepeat(): void {
-    if (this.repeatTimeoutId !== null) {
-      window.clearTimeout(this.repeatTimeoutId);
-      this.repeatTimeoutId = null;
-    }
-    if (this.repeatIntervalId !== null) {
-      window.clearInterval(this.repeatIntervalId);
-      this.repeatIntervalId = null;
+    for (const handle of this.repeatHandles) {
+      handle.stop();
     }
   }
 
@@ -519,12 +429,10 @@ export class CStepper extends HTMLElement {
   }
 
   private updateLabel(): void {
-    if (!this.labelEl) return;
+    if (!this.labelEl || !this.hasCustomLabel) return;
     const slot = this.labelEl.querySelector("slot");
-    if (this._label) {
-      if (slot) slot.textContent = this._label;
-      else this.labelEl.textContent = this._label;
-    }
+    if (slot) slot.textContent = this._label;
+    else this.labelEl.textContent = this._label;
   }
 }
 

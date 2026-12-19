@@ -1,0 +1,64 @@
+<div class="field-wrapper" part="wrapper">
+  <div
+    class="field"
+    part="field"
+    role="spinbutton"
+    tabindex="0"
+    aria-valuemin=""
+    aria-valuemax=""
+    aria-valuenow="0"
+  >
+    <div class="field-fill" part="fill" aria-hidden="true"></div>
+
+    <button
+      class="field-btn field-btn-dec"
+      part="decrement-button"
+      type="button"
+      tabindex="-1"
+      aria-label="Уменьшить значение"
+    >
+      <svg class="chevron" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+        <path
+          d="M7.5 2.5L4 6L7.5 9.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+
+    <div class="field-center" part="center">
+      <span class="field-label" part="label"><slot></slot></span>
+      <span class="field-value" part="value">0</span>
+    </div>
+
+    <input
+      class="field-input"
+      part="input"
+      type="text"
+      inputmode="decimal"
+      aria-label="Значение"
+    />
+
+    <button
+      class="field-btn field-btn-inc"
+      part="increment-button"
+      type="button"
+      tabindex="-1"
+      aria-label="Увеличить значение"
+    >
+      <svg class="chevron" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+        <path
+          d="M4.5 2.5L8 6L4.5 9.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+  </div>
+</div>

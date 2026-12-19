@@ -31,10 +31,11 @@ export interface IColorDetail {
 
 export class CColorPicker extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ['value'];
+    return ['value', 'disabled'];
   }
 
   private isInitialized = false;
+  private _disabled = false;
 
   private h = 0;
   private s = 0;
@@ -63,6 +64,33 @@ export class CColorPicker extends HTMLElement {
     this.attachShadow({ mode: 'open' });
   }
 
+  get value(): string {
+    return this.getHex();
+  }
+
+  set value(val: string) {
+    this.setFromHex(val, false);
+    const hex = this.getHex();
+    if (this.getAttribute('value') !== hex) {
+      this.setAttribute('value', hex);
+    }
+  }
+
+  get disabled(): boolean {
+    return this._disabled;
+  }
+
+  set disabled(val: boolean) {
+    this._disabled = Boolean(val);
+    if (this._disabled) {
+      this.setAttribute('disabled', '');
+      this.cancelActiveDrag();
+    } else {
+      this.removeAttribute('disabled');
+    }
+    this.updateDisabledState();
+  }
+
   connectedCallback(): void {
     if (!this.isInitialized) {
       this.render();
@@ -72,6 +100,11 @@ export class CColorPicker extends HTMLElement {
       this.bindEvents();
       this.isInitialized = true;
     }
+    this.updateDisabledState();
+  }
+
+  disconnectedCallback(): void {
+    this.cancelActiveDrag();
   }
 
   private render(): void {
@@ -80,8 +113,23 @@ export class CColorPicker extends HTMLElement {
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
-    if (name === 'value' && oldValue !== newValue && newValue && this.wheelCanvas) {
-      this.setFromHex(newValue, false);
+    if (oldValue === newValue) return;
+
+    switch (name) {
+      case 'value': {
+        if (newValue !== null && newValue !== this.getHex()) {
+          this.setFromHex(newValue, false);
+        }
+        break;
+      }
+      case 'disabled': {
+        this._disabled = newValue !== null;
+        if (this._disabled) {
+          this.cancelActiveDrag();
+        }
+        this.updateDisabledState();
+        break;
+      }
     }
   }
 
@@ -176,12 +224,14 @@ export class CColorPicker extends HTMLElement {
 
     if (wheelContainer) {
       wheelContainer.addEventListener('pointerdown', (e) => {
+        if (this._disabled) return;
         this.isDraggingWheel = true;
         wheelContainer.setPointerCapture(e.pointerId);
         this.handleWheelPointer(e);
       });
       wheelContainer.addEventListener('pointermove', (e) => {
-        if (this.isDraggingWheel) this.handleWheelPointer(e);
+        if (this._disabled || !this.isDraggingWheel) return;
+        this.handleWheelPointer(e);
       });
       const stopWheel = (e: PointerEvent) => {
         if (this.isDraggingWheel) {
@@ -196,12 +246,14 @@ export class CColorPicker extends HTMLElement {
 
     if (sliderContainer) {
       sliderContainer.addEventListener('pointerdown', (e) => {
+        if (this._disabled) return;
         this.isDraggingSlider = true;
         sliderContainer.setPointerCapture(e.pointerId);
         this.handleSliderPointer(e);
       });
       sliderContainer.addEventListener('pointermove', (e) => {
-        if (this.isDraggingSlider) this.handleSliderPointer(e);
+        if (this._disabled || !this.isDraggingSlider) return;
+        this.handleSliderPointer(e);
       });
       const stopSlider = (e: PointerEvent) => {
         if (this.isDraggingSlider) {
@@ -220,6 +272,7 @@ export class CColorPicker extends HTMLElement {
 
     if (this.inputHex) {
       this.inputHex.addEventListener('change', () => {
+        if (this._disabled) return;
         this.setFromHex(this.inputHex?.value ?? '#000000FF', true);
       });
       this.inputHex.addEventListener('keydown', (e) => {
@@ -235,7 +288,7 @@ export class CColorPicker extends HTMLElement {
     if (!row || !input) return;
 
     row.addEventListener('pointerdown', (e) => {
-      if (e.target === input) return;
+      if (this._disabled || e.target === input) return;
       this.activeFieldDrag = {
         channel,
         startX: e.clientX,
@@ -245,7 +298,7 @@ export class CColorPicker extends HTMLElement {
     });
 
     row.addEventListener('pointermove', (e) => {
-      if (!this.activeFieldDrag || this.activeFieldDrag.channel !== channel) return;
+      if (this._disabled || !this.activeFieldDrag || this.activeFieldDrag.channel !== channel) return;
       const dx = (e.clientX - this.activeFieldDrag.startX) / 200;
       let nextVal = Math.min(1, Math.max(0, this.activeFieldDrag.startVal + dx));
 
@@ -268,6 +321,7 @@ export class CColorPicker extends HTMLElement {
     row.addEventListener('pointercancel', stopDrag);
 
     input.addEventListener('change', () => {
+      if (this._disabled) return;
       const parsed = parseFloat(input.value);
       if (!isNaN(parsed)) {
         const clamped = Math.min(1, Math.max(0, parsed));
@@ -418,6 +472,20 @@ export class CColorPicker extends HTMLElement {
       if (val.a !== undefined) this.a = Math.min(1, Math.max(0, val.a));
       this.updateAll();
     }
+  }
+
+  private cancelActiveDrag(): void {
+    this.isDraggingWheel = false;
+    this.isDraggingSlider = false;
+    this.activeFieldDrag = null;
+  }
+
+  private updateDisabledState(): void {
+    this.setAttribute('aria-disabled', String(this._disabled));
+    if (this.inputH) this.inputH.disabled = this._disabled;
+    if (this.inputS) this.inputS.disabled = this._disabled;
+    if (this.inputV) this.inputV.disabled = this._disabled;
+    if (this.inputHex) this.inputHex.disabled = this._disabled;
   }
 
   private dispatchInput(): void {
