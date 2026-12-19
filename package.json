@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Shared Web Components library across projects",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
   "exports": {
     ".": {
       "import": "./src/index.ts",
@@ -11,9 +19,24 @@
     "./c-stepper": {
       "import": "./src/components/c-stepper/index.ts",
       "types": "./src/components/c-stepper/index.ts"
+    },
+    "./c-number-field": {
+      "import": "./src/components/c-number-field/index.ts",
+      "types": "./src/components/c-number-field/index.ts"
+    },
+    "./c-color-picker": {
+      "import": "./src/components/c-color-picker/index.ts",
+      "types": "./src/components/c-color-picker/index.ts"
     }
   },
   "files": [
     "src"
-  ]
+  ],
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "sass": "^1.86.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^5.1.2"
+  }
 }

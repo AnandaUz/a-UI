@@ -1,10 +1,28 @@
 <div class="c-color-picker" part="wrapper">
   <div class="c-color-picker__top" part="top">
-    <div class="c-color-picker__wheel-container" part="wheel">
+    <div
+      class="c-color-picker__wheel-container"
+      part="wheel"
+      role="slider"
+      tabindex="0"
+      aria-label="Hue and Saturation"
+      aria-valuemin="0"
+      aria-valuemax="1"
+      aria-valuenow="0.000"
+    >
       <canvas class="c-color-picker__wheel-canvas" part="wheel-canvas" width="340" height="340"></canvas>
       <div class="c-color-picker__wheel-cursor" part="wheel-cursor"></div>
     </div>
-    <div class="c-color-picker__slider-container" part="slider">
+    <div
+      class="c-color-picker__slider-container"
+      part="slider"
+      role="slider"
+      tabindex="0"
+      aria-label="Value"
+      aria-valuemin="0"
+      aria-valuemax="1"
+      aria-valuenow="0.906"
+    >
       <canvas class="c-color-picker__slider-canvas" part="slider-canvas" width="36" height="340"></canvas>
       <div class="c-color-picker__slider-cursor" part="slider-cursor"></div>
     </div>

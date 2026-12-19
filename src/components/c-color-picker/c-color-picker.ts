@@ -29,6 +29,13 @@ export interface IColorDetail {
   a: number;
 }
 
+/**
+ * Палитра выбора цвета (HSV + Hex8).
+ *
+ * Примечание по альфа-каналу (`a`): в UI представлены только контролы для H, S, V и поле Hex8;
+ * отдельного alpha-слайдера нет — канал `a` поддерживается только через API (`value`, `color`, `setFromHex`)
+ * и ввод 8-значного Hex (`#RRGGBBAA`).
+ */
 export class CColorPicker extends HTMLElement {
   static get observedAttributes(): string[] {
     return ['value', 'disabled'];
@@ -42,8 +49,10 @@ export class CColorPicker extends HTMLElement {
   private v = 0.906;
   private a = 1.0;
 
+  private wheelContainer: HTMLElement | null = null;
   private wheelCanvas: HTMLCanvasElement | null = null;
   private wheelCursor: HTMLElement | null = null;
+  private sliderContainer: HTMLElement | null = null;
   private sliderCanvas: HTMLCanvasElement | null = null;
   private sliderCursor: HTMLElement | null = null;
 
@@ -135,8 +144,10 @@ export class CColorPicker extends HTMLElement {
 
   private initElements(): void {
     if (!this.shadowRoot) return;
+    this.wheelContainer = this.shadowRoot.querySelector('.c-color-picker__wheel-container');
     this.wheelCanvas = this.shadowRoot.querySelector('.c-color-picker__wheel-canvas');
     this.wheelCursor = this.shadowRoot.querySelector('.c-color-picker__wheel-cursor');
+    this.sliderContainer = this.shadowRoot.querySelector('.c-color-picker__slider-container');
     this.sliderCanvas = this.shadowRoot.querySelector('.c-color-picker__slider-canvas');
     this.sliderCursor = this.shadowRoot.querySelector('.c-color-picker__slider-cursor');
 
@@ -219,8 +230,8 @@ export class CColorPicker extends HTMLElement {
     this.shadowRoot.addEventListener('input', (e) => e.stopPropagation());
     this.shadowRoot.addEventListener('change', (e) => e.stopPropagation());
 
-    const wheelContainer = this.shadowRoot.querySelector('.c-color-picker__wheel-container') as HTMLElement | null;
-    const sliderContainer = this.shadowRoot.querySelector('.c-color-picker__slider-container') as HTMLElement | null;
+    const wheelContainer = this.wheelContainer;
+    const sliderContainer = this.sliderContainer;
 
     if (wheelContainer) {
       wheelContainer.addEventListener('pointerdown', (e) => {
@@ -242,6 +253,28 @@ export class CColorPicker extends HTMLElement {
       };
       wheelContainer.addEventListener('pointerup', stopWheel);
       wheelContainer.addEventListener('pointercancel', stopWheel);
+      wheelContainer.addEventListener('keydown', (e) => {
+        if (this._disabled) return;
+        const step = e.shiftKey ? 0.1 : 0.02;
+        let handled = true;
+        if (e.key === 'ArrowRight') {
+          this.h = (this.h + step) % 1;
+        } else if (e.key === 'ArrowLeft') {
+          this.h = (this.h - step + 1) % 1;
+        } else if (e.key === 'ArrowUp') {
+          this.s = Math.min(1, this.s + step);
+        } else if (e.key === 'ArrowDown') {
+          this.s = Math.max(0, this.s - step);
+        } else {
+          handled = false;
+        }
+        if (handled) {
+          e.preventDefault();
+          this.updateAll();
+          this.dispatchInput();
+          this.dispatchChange();
+        }
+      });
     }
 
     if (sliderContainer) {
@@ -264,6 +297,23 @@ export class CColorPicker extends HTMLElement {
       };
       sliderContainer.addEventListener('pointerup', stopSlider);
       sliderContainer.addEventListener('pointercancel', stopSlider);
+      sliderContainer.addEventListener('keydown', (e) => {
+        if (this._disabled) return;
+        const step = e.shiftKey ? 0.1 : 0.02;
+        let nextV: number | null = null;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+          nextV = Math.min(1, this.v + step);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+          nextV = Math.max(0, this.v - step);
+        }
+        if (nextV !== null) {
+          e.preventDefault();
+          this.v = nextV;
+          this.updateAll();
+          this.dispatchInput();
+          this.dispatchChange();
+        }
+      });
     }
 
     this.bindFieldDrag('h', this.inputH);
@@ -400,6 +450,17 @@ export class CColorPicker extends HTMLElement {
     if (this.inputHex && this.shadowRoot?.activeElement !== this.inputHex) {
       this.inputHex.value = hex;
     }
+
+    if (this.wheelContainer) {
+      this.wheelContainer.setAttribute('aria-valuenow', this.h.toFixed(3));
+      this.wheelContainer.setAttribute(
+        'aria-valuetext',
+        `Hue ${Math.round(this.h * 360)}°, Saturation ${Math.round(this.s * 100)}%`
+      );
+    }
+    if (this.sliderContainer) {
+      this.sliderContainer.setAttribute('aria-valuenow', this.v.toFixed(3));
+    }
   }
 
   public getHex(): string {
@@ -441,6 +502,10 @@ export class CColorPicker extends HTMLElement {
     }
   }
 
+  /**
+   * Текущий цвет в формате Hex8 (`#RRGGBBAA`) и его компоненты HSV / RGB / Alpha (`a`).
+   * В UI нет отдельного alpha-слайдера: `a` задаётся и читается только через `value`, `color` или поле Hex8.
+   */
   public get color(): IColorDetail {
     const [r, g, b] = this.hsvToRgb(this.h, this.s, this.v);
     return {
@@ -482,6 +547,15 @@ export class CColorPicker extends HTMLElement {
 
   private updateDisabledState(): void {
     this.setAttribute('aria-disabled', String(this._disabled));
+    const tabIdx = this._disabled ? '-1' : '0';
+    if (this.wheelContainer) {
+      this.wheelContainer.setAttribute('aria-disabled', String(this._disabled));
+      this.wheelContainer.setAttribute('tabindex', tabIdx);
+    }
+    if (this.sliderContainer) {
+      this.sliderContainer.setAttribute('aria-disabled', String(this._disabled));
+      this.sliderContainer.setAttribute('tabindex', tabIdx);
+    }
     if (this.inputH) this.inputH.disabled = this._disabled;
     if (this.inputS) this.inputS.disabled = this._disabled;
     if (this.inputV) this.inputV.disabled = this._disabled;

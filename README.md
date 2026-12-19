@@ -7,7 +7,7 @@
 - `src/index.ts` — корневая точка входа (`.` в `package.json`)
 - `src/components/c-stepper/` — числовой степпер (`./c-stepper`)
 - `src/components/c-number-field/` — числовое поле (`./c-number-field`)
-- `src/components/c-color-picker/` — палитра выбора цвета (`./c-color-picker`)
+- `src/components/c-color-picker/` — палитра выбора цвета (`./c-color-picker`). Примечание: в UI представлены только контролы H/S/V и поле Hex8; альфа-канал (`a`) поддерживается только программно через `value` / `color` API (`#RRGGBBAA`).
 
 ## Подключение в проект
 
