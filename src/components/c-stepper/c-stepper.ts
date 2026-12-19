@@ -98,6 +98,7 @@ export class CStepper extends HTMLElement {
       this.removeAttribute("disabled");
     }
     this.updateDom();
+    this.updateLabel();
   }
 
   get label(): string {
@@ -124,6 +125,7 @@ export class CStepper extends HTMLElement {
       this.isInitialized = true;
     }
     this.updateDom();
+    this.updateLabel();
   }
 
   disconnectedCallback(): void {
@@ -145,13 +147,21 @@ export class CStepper extends HTMLElement {
       case "min": {
         const parsed = parseFloat(newValue ?? "");
         this._min = Number.isNaN(parsed) ? -Infinity : parsed;
-        this.updateDom();
+        if (this._value < this._min) {
+          this.setValue(this._min, true);
+        } else {
+          this.updateDom();
+        }
         break;
       }
       case "max": {
         const parsed = parseFloat(newValue ?? "");
         this._max = Number.isNaN(parsed) ? Infinity : parsed;
-        this.updateDom();
+        if (this._value > this._max) {
+          this.setValue(this._max, true);
+        } else {
+          this.updateDom();
+        }
         break;
       }
       case "step": {

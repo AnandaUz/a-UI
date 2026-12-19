@@ -1,0 +1,40 @@
+<div class="c-color-picker" part="wrapper">
+  <div class="c-color-picker__top" part="top">
+    <div class="c-color-picker__wheel-container" part="wheel">
+      <canvas class="c-color-picker__wheel-canvas" part="wheel-canvas" width="340" height="340"></canvas>
+      <div class="c-color-picker__wheel-cursor" part="wheel-cursor"></div>
+    </div>
+    <div class="c-color-picker__slider-container" part="slider">
+      <canvas class="c-color-picker__slider-canvas" part="slider-canvas" width="36" height="340"></canvas>
+      <div class="c-color-picker__slider-cursor" part="slider-cursor"></div>
+    </div>
+  </div>
+
+  <div class="c-color-picker__divider" part="divider"></div>
+
+  <div class="c-color-picker__fields" part="fields">
+    <div class="c-color-picker__field" part="field" data-channel="h">
+      <div class="c-color-picker__field-fill" part="field-fill"></div>
+      <span class="c-color-picker__field-label" part="field-label">Hue</span>
+      <input type="text" class="c-color-picker__field-input" part="field-input" value="0.000" />
+    </div>
+    <div class="c-color-picker__field" part="field" data-channel="s">
+      <div class="c-color-picker__field-fill" part="field-fill"></div>
+      <span class="c-color-picker__field-label" part="field-label">Saturation</span>
+      <input type="text" class="c-color-picker__field-input" part="field-input" value="0.000" />
+    </div>
+    <div class="c-color-picker__field" part="field" data-channel="v">
+      <div class="c-color-picker__field-fill" part="field-fill"></div>
+      <span class="c-color-picker__field-label" part="field-label">Value</span>
+      <input type="text" class="c-color-picker__field-input" part="field-input" value="0.906" />
+    </div>
+  </div>
+
+  <div class="c-color-picker__hex-row" part="hex-row">
+    <span class="c-color-picker__hex-label" part="hex-label">Hex</span>
+    <div class="c-color-picker__hex-wrapper" part="hex-wrapper">
+      <input type="text" class="c-color-picker__hex-input" part="hex-input" value="#E7E7E7FF" spellcheck="false" maxlength="9" />
+    </div>
+  </div>
+</div>
+
