@@ -38,17 +38,23 @@ export interface IColorDetail {
  */
 export class CColorPicker extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ['value', 'disabled'];
+    return ['value', 'disabled', 'open', 'inline'];
   }
 
   private isInitialized = false;
   private _disabled = false;
+  private _open = false;
+  private _inline = false;
+  private isDocumentListenersBound = false;
 
   private h = 0;
   private s = 0;
   private v = 0.906;
   private a = 1.0;
 
+  private triggerEl: HTMLButtonElement | null = null;
+  private swatchColorEl: HTMLElement | null = null;
+  private panelEl: HTMLElement | null = null;
   private wheelContainer: HTMLElement | null = null;
   private wheelCanvas: HTMLCanvasElement | null = null;
   private wheelCursor: HTMLElement | null = null;
@@ -94,10 +100,47 @@ export class CColorPicker extends HTMLElement {
     if (this._disabled) {
       this.setAttribute('disabled', '');
       this.cancelActiveDrag();
+      this.setOpenState(false);
     } else {
       this.removeAttribute('disabled');
     }
     this.updateDisabledState();
+  }
+
+  get open(): boolean {
+    return this._open;
+  }
+
+  set open(val: boolean) {
+    this.setOpenState(Boolean(val));
+  }
+
+  get inline(): boolean {
+    return this._inline;
+  }
+
+  set inline(val: boolean) {
+    const next = Boolean(val);
+    if (this._inline === next) return;
+    this._inline = next;
+    if (next) {
+      this.setAttribute('inline', '');
+      this.setOpenState(false);
+    } else {
+      this.removeAttribute('inline');
+    }
+  }
+
+  public show(): void {
+    this.open = true;
+  }
+
+  public hide(): void {
+    this.open = false;
+  }
+
+  public toggle(): void {
+    this.open = !this._open;
   }
 
   connectedCallback(): void {
@@ -109,11 +152,14 @@ export class CColorPicker extends HTMLElement {
       this.bindEvents();
       this.isInitialized = true;
     }
+    this.bindDocumentListeners();
     this.updateDisabledState();
+    this.updateOpenUI();
   }
 
   disconnectedCallback(): void {
     this.cancelActiveDrag();
+    this.unbindDocumentListeners();
   }
 
   private render(): void {
@@ -135,8 +181,23 @@ export class CColorPicker extends HTMLElement {
         this._disabled = newValue !== null;
         if (this._disabled) {
           this.cancelActiveDrag();
+          this.setOpenState(false);
         }
         this.updateDisabledState();
+        break;
+      }
+      case 'open': {
+        const nextOpen = newValue !== null;
+        if (this._open !== nextOpen) {
+          this.setOpenState(nextOpen, false);
+        }
+        break;
+      }
+      case 'inline': {
+        this._inline = newValue !== null;
+        if (this._inline && this._open) {
+          this.setOpenState(false);
+        }
         break;
       }
     }
@@ -144,6 +205,9 @@ export class CColorPicker extends HTMLElement {
 
   private initElements(): void {
     if (!this.shadowRoot) return;
+    this.triggerEl = this.shadowRoot.querySelector('.c-color-picker__trigger');
+    this.swatchColorEl = this.shadowRoot.querySelector('.c-color-picker__swatch-color');
+    this.panelEl = this.shadowRoot.querySelector('.c-color-picker');
     this.wheelContainer = this.shadowRoot.querySelector('.c-color-picker__wheel-container');
     this.wheelCanvas = this.shadowRoot.querySelector('.c-color-picker__wheel-canvas');
     this.wheelCursor = this.shadowRoot.querySelector('.c-color-picker__wheel-cursor');
@@ -169,6 +233,8 @@ export class CColorPicker extends HTMLElement {
     if (initVal) {
       this.setFromHex(initVal, false);
     }
+    this._inline = this.hasAttribute('inline');
+    this._open = !this._inline && this.hasAttribute('open');
   }
 
   private drawWheel(): void {
@@ -229,6 +295,11 @@ export class CColorPicker extends HTMLElement {
     // Изолируем внутренние нативные input/change от утечки на хост-элемент
     this.shadowRoot.addEventListener('input', (e) => e.stopPropagation());
     this.shadowRoot.addEventListener('change', (e) => e.stopPropagation());
+
+    this.triggerEl?.addEventListener('click', () => {
+      if (this._disabled || this._inline) return;
+      this.toggle();
+    });
 
     const wheelContainer = this.wheelContainer;
     const sliderContainer = this.sliderContainer;
@@ -450,6 +521,10 @@ export class CColorPicker extends HTMLElement {
     if (this.inputHex && this.shadowRoot?.activeElement !== this.inputHex) {
       this.inputHex.value = hex;
     }
+    if (this.swatchColorEl) {
+      this.swatchColorEl.style.backgroundColor = hex;
+    }
+    this.style.setProperty('--c-color-picker-color', hex);
 
     if (this.wheelContainer) {
       this.wheelContainer.setAttribute('aria-valuenow', this.h.toFixed(3));
@@ -547,6 +622,9 @@ export class CColorPicker extends HTMLElement {
 
   private updateDisabledState(): void {
     this.setAttribute('aria-disabled', String(this._disabled));
+    if (this.triggerEl) {
+      this.triggerEl.disabled = this._disabled;
+    }
     const tabIdx = this._disabled ? '-1' : '0';
     if (this.wheelContainer) {
       this.wheelContainer.setAttribute('aria-disabled', String(this._disabled));
@@ -568,6 +646,98 @@ export class CColorPicker extends HTMLElement {
 
   private dispatchChange(): void {
     this.dispatchEvent(new CustomEvent<IColorDetail>('change', { detail: this.color, bubbles: true, composed: true }));
+  }
+
+  private setOpenState(next: boolean, reflectAttr = true): void {
+    if (next && (this._disabled || this._inline)) return;
+    if (this._open === next) return;
+    this._open = next;
+    if (reflectAttr) {
+      if (next) {
+        this.setAttribute('open', '');
+      } else {
+        this.removeAttribute('open');
+      }
+    }
+    this.updateOpenUI();
+    this.dispatchEvent(
+      new CustomEvent<{ open: boolean }>(next ? 'open' : 'close', {
+        detail: { open: next },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  private updateOpenUI(): void {
+    if (this.triggerEl) {
+      this.triggerEl.setAttribute('aria-expanded', String(this._open));
+    }
+    if (this._open && !this._inline) {
+      this.updatePosition();
+    }
+  }
+
+  private updatePosition(): void {
+    if (!this.triggerEl || !this.panelEl || this._inline) return;
+    const rect = this.triggerEl.getBoundingClientRect();
+    const panelRect = this.panelEl.getBoundingClientRect();
+    const panelW = panelRect.width || 220;
+    const panelH = panelRect.height || 280;
+    const gap = 6;
+    const margin = 8;
+
+    let top = rect.bottom + gap;
+    if (top + panelH > window.innerHeight - margin && rect.top - panelH - gap >= margin) {
+      top = rect.top - panelH - gap;
+    }
+    top = Math.max(margin, top);
+
+    const maxLeft = Math.max(margin, window.innerWidth - panelW - margin);
+    const left = Math.min(maxLeft, Math.max(margin, rect.left));
+
+    this.panelEl.style.top = `${Math.round(top)}px`;
+    this.panelEl.style.left = `${Math.round(left)}px`;
+  }
+
+  private handleDocumentPointerDown = (e: PointerEvent): void => {
+    if (!this._open || this._inline) return;
+    if (!e.composedPath().includes(this)) {
+      this.setOpenState(false);
+    }
+  };
+
+  private handleDocumentKeyDown = (e: KeyboardEvent): void => {
+    if (!this._open || this._inline) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      this.setOpenState(false);
+      this.triggerEl?.focus();
+    }
+  };
+
+  private handleViewportChange = (): void => {
+    if (this._open && !this._inline) {
+      this.updatePosition();
+    }
+  };
+
+  private bindDocumentListeners(): void {
+    if (this.isDocumentListenersBound) return;
+    document.addEventListener('pointerdown', this.handleDocumentPointerDown);
+    document.addEventListener('keydown', this.handleDocumentKeyDown);
+    window.addEventListener('resize', this.handleViewportChange);
+    window.addEventListener('scroll', this.handleViewportChange, true);
+    this.isDocumentListenersBound = true;
+  }
+
+  private unbindDocumentListeners(): void {
+    if (!this.isDocumentListenersBound) return;
+    document.removeEventListener('pointerdown', this.handleDocumentPointerDown);
+    document.removeEventListener('keydown', this.handleDocumentKeyDown);
+    window.removeEventListener('resize', this.handleViewportChange);
+    window.removeEventListener('scroll', this.handleViewportChange, true);
+    this.isDocumentListenersBound = false;
   }
 
   private hsvToRgb(h: number, s: number, v: number): [number, number, number] {

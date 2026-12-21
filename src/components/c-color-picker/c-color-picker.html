@@ -1,4 +1,19 @@
-<div class="c-color-picker" part="wrapper">
+<button
+  type="button"
+  class="c-color-picker__trigger"
+  part="trigger"
+  aria-haspopup="dialog"
+  aria-expanded="false"
+  aria-label="Choose color"
+>
+  <slot>
+    <span class="c-color-picker__swatch" part="swatch">
+      <span class="c-color-picker__swatch-color" part="swatch-color"></span>
+    </span>
+  </slot>
+</button>
+
+<div class="c-color-picker" part="wrapper" role="dialog" aria-label="Color picker">
   <div class="c-color-picker__top" part="top">
     <div
       class="c-color-picker__wheel-container"

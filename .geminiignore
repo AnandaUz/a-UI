@@ -1,14 +1,41 @@
-﻿node_modules/
-dist/
-target/
-src-tauri/target/
-.data/
+﻿# Зависимости и lock-файлы
+node_modules/
 *.lock
+
+# Сборки, кэши и артефакты TypeScript
+dist/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# Секреты и временные файлы
+.env*
+.data/
 *.csv
 *.pml
 *.log
 *.tmp
+*.patch
 .cache/
-__pycache__/
-.venv/
-.env*
+.DS_Store
+temp/
+tmp/
+
+# Медиа, шрифты и минифицированные ассеты
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.ico
+*.woff
+*.woff2
+*.ttf
+*.eot
+*.min.js
+*.min.css
+
+# IDE и Git
+.vscode/
+.idea/
+.git/

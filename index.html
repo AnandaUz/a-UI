@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>a-ui — Витрина компонентов</title>
+  </head>
+  <body>
+    <div id="app" class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand">
+            <span class="brand-name">a-ui</span>
+            <span class="brand-badge" id="component-count">0</span>
+          </div>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Поиск по названию или тегу..."
+            autocomplete="off"
+          />
+        </div>
+        <nav id="component-list" class="component-list" aria-label="Компоненты"></nav>
+      </aside>
+
+      <main class="main" id="main-content"></main>
+    </div>
+
+    <script type="module" src="/playground/main.ts"></script>
+  </body>
+</html>

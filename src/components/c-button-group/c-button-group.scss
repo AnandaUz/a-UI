@@ -1,0 +1,89 @@
+:host {
+  display: inline-block;
+  box-sizing: border-box;
+  font-family: var(--button-group-font, 'Inter', system-ui, -apple-system, sans-serif);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+:host([hidden]) {
+  display: none !important;
+}
+
+:host([disabled]) {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.options-slot {
+  display: none !important;
+}
+
+.group {
+  display: inline-flex;
+  align-items: stretch;
+  width: 100%;
+  height: var(--button-group-height, 24px);
+  border-radius: var(--button-group-radius, 5px);
+  border: 1px solid var(--button-group-border, #3d3d3d);
+  background-color: var(--button-group-bg, #4a4a4a);
+  overflow: hidden;
+  user-select: none;
+}
+
+.group-btn {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--button-group-padding, 0 12px);
+  font-family: inherit;
+  font-size: var(--button-group-font-size, 12px);
+  font-weight: var(--button-group-font-weight, 500);
+  line-height: 1;
+  color: var(--button-group-color, #e6e6e6);
+  background-color: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.08s ease,
+    color 0.08s ease;
+
+  & + & {
+    border-left: 1px solid var(--button-group-divider, #3d3d3d);
+  }
+
+  &:hover:not(:disabled):not([data-active]) {
+    background-color: var(--button-group-bg-hover, #585858);
+  }
+
+  &:active:not(:disabled):not([data-active]) {
+    background-color: var(--button-group-bg-active-press, #3f3f3f);
+  }
+
+  &[data-active] {
+    background-color: var(--button-group-active-bg, #4772b3);
+    color: var(--button-group-active-color, #ffffff);
+
+    &:hover:not(:disabled) {
+      background-color: var(--button-group-active-bg-hover, #5582c4);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--button-group-focus, rgba(114, 160, 230, 0.8));
+    outline-offset: -2px;
+  }
+}

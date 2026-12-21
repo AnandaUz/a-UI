@@ -27,6 +27,10 @@
     "./c-color-picker": {
       "import": "./src/components/c-color-picker/index.ts",
       "types": "./src/components/c-color-picker/index.ts"
+    },
+    "./c-button-group": {
+      "import": "./src/components/c-button-group/index.ts",
+      "types": "./src/components/c-button-group/index.ts"
     }
   },
   "files": [

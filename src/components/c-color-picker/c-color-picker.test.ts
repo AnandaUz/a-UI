@@ -86,4 +86,49 @@ describe("c-color-picker", () => {
     el.setFromHex("#000000");
     expect(slider?.getAttribute("aria-valuenow")).toBe("0.000");
   });
+
+  it("opens and closes as a popup on trigger click, outside pointerdown, and Escape", () => {
+    const trigger = el.shadowRoot?.querySelector(".c-color-picker__trigger") as HTMLButtonElement;
+    const openSpy = vi.fn();
+    const closeSpy = vi.fn();
+    el.addEventListener("open", openSpy);
+    el.addEventListener("close", closeSpy);
+
+    expect(el.open).toBe(false);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+    trigger.click();
+    expect(el.open).toBe(true);
+    expect(el.hasAttribute("open")).toBe(true);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(openSpy).toHaveBeenCalledTimes(1);
+
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(el.open).toBe(false);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    el.show();
+    expect(el.open).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(el.open).toBe(false);
+    expect(closeSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("updates swatch cell color and --c-color-picker-color CSS variable live on color changes", () => {
+    const swatchColor = el.shadowRoot?.querySelector(".c-color-picker__swatch-color") as HTMLElement;
+
+    el.setFromHex("#123456", true);
+    expect(el.style.getPropertyValue("--c-color-picker-color")).toBe("#123456FF");
+    expect(swatchColor.style.backgroundColor).not.toBe("");
+
+    el.color = { h: 0.5, s: 1, v: 1 };
+    expect(el.style.getPropertyValue("--c-color-picker-color")).toBe("#00FFFFFF");
+  });
+
+  it("does not open as popup when inline attribute is set", () => {
+    el.inline = true;
+    el.show();
+    expect(el.open).toBe(false);
+    expect(el.hasAttribute("inline")).toBe(true);
+  });
 });
