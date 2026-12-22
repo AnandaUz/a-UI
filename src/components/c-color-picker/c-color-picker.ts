@@ -46,6 +46,7 @@ export class CColorPicker extends HTMLElement {
   private _open = false;
   private _inline = false;
   private isDocumentListenersBound = false;
+  private isInTopLayer = false;
 
   private h = 0;
   private s = 0;
@@ -129,6 +130,7 @@ export class CColorPicker extends HTMLElement {
     } else {
       this.removeAttribute('inline');
     }
+    this.syncPopoverLayer();
   }
 
   public show(): void {
@@ -159,6 +161,7 @@ export class CColorPicker extends HTMLElement {
 
   disconnectedCallback(): void {
     this.cancelActiveDrag();
+    this.hidePopoverIfOpen();
     this.unbindDocumentListeners();
   }
 
@@ -198,6 +201,7 @@ export class CColorPicker extends HTMLElement {
         if (this._inline && this._open) {
           this.setOpenState(false);
         }
+        this.syncPopoverLayer();
         break;
       }
     }
@@ -669,10 +673,52 @@ export class CColorPicker extends HTMLElement {
     );
   }
 
+  private supportsPopover(): boolean {
+    return (
+      typeof this.panelEl?.showPopover === 'function' &&
+      typeof this.panelEl?.hidePopover === 'function'
+    );
+  }
+
+  private hidePopoverIfOpen(): void {
+    if (!this.panelEl || !this.supportsPopover() || !this.isInTopLayer) return;
+    this.isInTopLayer = false;
+    try {
+      this.panelEl.hidePopover();
+    } catch {
+      // ignore if already closed
+    }
+  }
+
+  private syncPopoverLayer(): void {
+    if (!this.panelEl || !this.supportsPopover()) return;
+    if (this._inline) {
+      this.hidePopoverIfOpen();
+      this.panelEl.removeAttribute('popover');
+      return;
+    }
+    if (this.panelEl.getAttribute('popover') !== 'manual') {
+      this.panelEl.setAttribute('popover', 'manual');
+    }
+    if (this._open && this.isConnected) {
+      if (!this.isInTopLayer) {
+        try {
+          this.panelEl.showPopover();
+          this.isInTopLayer = true;
+        } catch {
+          // ignore if already open or detached
+        }
+      }
+    } else {
+      this.hidePopoverIfOpen();
+    }
+  }
+
   private updateOpenUI(): void {
     if (this.triggerEl) {
       this.triggerEl.setAttribute('aria-expanded', String(this._open));
     }
+    this.syncPopoverLayer();
     if (this._open && !this._inline) {
       this.updatePosition();
     }

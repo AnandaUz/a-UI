@@ -70,6 +70,9 @@
 .c-color-picker {
   display: none;
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: none;
   z-index: var(--c-color-picker-z-index, 9999);
   background: #a4a4a4;
   padding: 10px;

@@ -131,4 +131,33 @@ describe("c-color-picker", () => {
     expect(el.open).toBe(false);
     expect(el.hasAttribute("inline")).toBe(true);
   });
+
+  it("открывает панель через Top Layer (popover='manual'), чтобы не смещаться внутри transformed-предка", () => {
+    const panel = el.shadowRoot?.querySelector(".c-color-picker") as HTMLElement;
+    const callOrder: string[] = [];
+
+    Object.defineProperty(panel, "showPopover", {
+      configurable: true,
+      value: vi.fn(() => callOrder.push("showPopover")),
+    });
+    Object.defineProperty(panel, "hidePopover", {
+      configurable: true,
+      value: vi.fn(() => callOrder.push("hidePopover")),
+    });
+    vi.spyOn(panel, "getBoundingClientRect").mockImplementation(() => {
+      callOrder.push("panelRect");
+      return new DOMRect(0, 0, 220, 280);
+    });
+
+    el.show();
+    expect(panel.getAttribute("popover")).toBe("manual");
+    expect(panel.showPopover).toHaveBeenCalledTimes(1);
+    expect(callOrder.indexOf("showPopover")).toBeLessThan(callOrder.indexOf("panelRect"));
+
+    el.hide();
+    expect(panel.hidePopover).toHaveBeenCalledTimes(1);
+
+    el.inline = true;
+    expect(panel.hasAttribute("popover")).toBe(false);
+  });
 });
