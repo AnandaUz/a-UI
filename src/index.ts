@@ -16,3 +16,19 @@ export type {
   ButtonGroupOptionInput,
   ButtonGroupChangeEventDetail,
 } from "./components/c-button-group/index.ts";
+
+export {
+  CGraphs,
+  GraphData,
+  COMPONENT_TAG as GRAPHS_TAG,
+  loess,
+  calculateTangent,
+} from "./components/c-graphs/index.ts";
+export type {
+  TGraphPoint,
+  GraphSettings,
+  IGraphSeries,
+  IGraphsConstructorParams,
+  IGraphsBounds,
+  TangentResult,
+} from "./components/c-graphs/index.ts";

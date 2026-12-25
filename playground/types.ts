@@ -55,4 +55,6 @@ export interface ComponentEntry {
   controls: readonly ComponentControl[];
   events: readonly string[];
   presets?: readonly ComponentPreset[];
+  /** Хук для программной настройки компонента (например, передача данных через JS API) */
+  applyValues?: (el: HTMLElement, values: ControlValues) => void;
 }

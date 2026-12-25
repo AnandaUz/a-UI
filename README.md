@@ -8,6 +8,8 @@
 - `src/components/c-stepper/` — числовой степпер (`./c-stepper`)
 - `src/components/c-number-field/` — числовое поле (`./c-number-field`)
 - `src/components/c-color-picker/` — палитра выбора цвета (`./c-color-picker`). Примечание: в UI представлены только контролы H/S/V и поле Hex8; альфа-канал (`a`) поддерживается только программно через `value` / `color` API (`#RRGGBBAA`).
+- `src/components/c-button-group/` — группа переключаемых кнопок (`./c-button-group`).
+- `src/components/c-graphs/` — интерактивный SVG-график с панорамированием, зумом, касательной и LOESS-сглаживанием (`./c-graphs`, экспорт `CGraphs`, `GraphData`, `loess`, `calculateTangent`).
 
 ## Подключение в проект
 

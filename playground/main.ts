@@ -147,6 +147,8 @@ function applyValuesToElement(el: HTMLElement, entry: ComponentEntry): void {
       el.setAttribute(ctrl.name, String(val));
     }
   }
+
+  entry.applyValues?.(el, currentValues);
 }
 
 function buildHtmlSnippet(entry: ComponentEntry): string {
@@ -418,7 +420,6 @@ function renderMain(): void {
   });
 
   liveElement = document.createElement(entry.tag);
-  applyValuesToElement(liveElement, entry);
 
   for (const eventName of entry.events) {
     liveElement.addEventListener(eventName, (e: Event) => {
@@ -438,6 +439,7 @@ function renderMain(): void {
   }
 
   stageCanvas.appendChild(liveElement);
+  applyValuesToElement(liveElement, entry);
   stageCard.append(stageHeader, stageCanvas);
 
   // Bottom grid: Controls + (HTML & Events)

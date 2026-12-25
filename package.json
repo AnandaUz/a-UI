@@ -31,6 +31,10 @@
     "./c-button-group": {
       "import": "./src/components/c-button-group/index.ts",
       "types": "./src/components/c-button-group/index.ts"
+    },
+    "./c-graphs": {
+      "import": "./src/components/c-graphs/index.ts",
+      "types": "./src/components/c-graphs/index.ts"
     }
   },
   "files": [
